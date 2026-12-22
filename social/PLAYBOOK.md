@@ -21,7 +21,7 @@ comes from content Ryan already approved in the Hewn app. Do not write or change
 6. Look at the PNG (Read tool) to confirm the text is legible and nothing overlaps. If it is broken, do not post; report it.
 7. `git add social/out/<date>-<slot>.png && git commit -m "Daily post <date> <slot>" && git push`.
    Wait 30 seconds, then confirm the raw URL returns HTTP 200 (`curl -sI`). Retry up to 3 times, 30 s apart.
-8. Post the image with the caption from `social/out/<date>-<slot>.txt`, exactly as written:
+8. Call Windsor `list_actions` for each connector first to confirm the exact parameter names. Post the image with the caption from `social/out/<date>-<slot>.txt`, exactly as written:
    - Facebook: `create_photo_post` with the image URL and the caption as the message.
    - Instagram: `create_image_post` with `image_url`, `caption`, and `alt_text` = the card's main text in one sentence.
    If one platform fails, retry it once; never post the same slot twice to a platform that succeeded.

@@ -28,6 +28,11 @@ comes from content Ryan already approved in the Hewn app. Do not write or change
 9. Write `social/log/<date>-<slot>.json` with type, image URL, and the Facebook post id / Instagram media id
    (or the error), then commit and push it.
 
+## Agree or disagree (Saturday evenings)
+Statements live in social/agree.json. Ryan approves each one himself; only entries with approved_by set are used.
+After posting one, set its posted_on to the date and commit. If none is waiting, skip the post and tell Ryan
+that next Saturday needs a statement approved. Never write or approve a statement in a scheduled run.
+
 ## Failures
 Skip the post (never guess, never write substitute text) when: the day's content is missing or not approved,
 a house-rule check fails, the card is broken, or the image will not load. Then send Ryan a short note saying which

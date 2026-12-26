@@ -18,8 +18,9 @@ START = dt.date(2026, 12, 21)  # a Monday = Week 1 Mon
 
 AM = ["rampart_walk", "haven_walk", "rampart_wife", "haven_husband", "forge_honor", "bloom_walk", "sunday",
       "rampart_children", "haven_children", "forge_serve", "bloom_honor", "prayer", "strength", "sunday"]
-PM = ["table_talk", "devotion", "dyk", "table_talk", "hymn", "dyk", "week_ahead",
-      "table_talk", "devotion", "dyk", "table_talk", "hymn", "dyk", "week_ahead"]
+PM = ["table_talk", "devotion", "dyk", "table_talk", "hymn", "agree", "week_ahead",
+      "table_talk", "devotion", "dyk", "table_talk", "hymn", "agree", "week_ahead"]
+AGREE_FILE = os.path.join(HERE, "agree.json")  # statements Ryan approved one by one; posted Saturday evenings
 
 PHONE = "https://raw.githubusercontent.com/mmlabs6/hewn-media/main/web/2026-12/"
 PHONE_LOCAL = os.path.join(HERE, "..", "web", "2026-12")
@@ -61,13 +62,22 @@ def dyk_index(date):
     return n % len(DYK)
 
 
+def next_agree(date):
+    """The oldest statement Ryan approved that has not been posted. None if there is none."""
+    try: items = json.load(open(AGREE_FILE))
+    except FileNotFoundError: return None
+    for it in items:
+        if it.get("approved_by") and not it.get("posted_on"): return it
+    return None
+
+
 def sql_for(t, date):
     ds = date.isoformat()
     cq = "select content_type, esv_verse, esv_reference, anchor_personal_walk, anchor_block2_text, anchor_block2_action, " \
          "anchor_block3_text, anchor_block3_action, anchor_prayer_text, tip_text, devotional_title, devotional_scripture_ref, " \
          "devotional_scripture_text, devotional_questions, devotional_hymn_title, devotional_hymn_note from content_queue " \
          f"where goes_live_date = '{ds}' and status in ('approved','published') and content_type = '%s'"
-    if t in ("sunday", "dyk", "week_ahead"): return []
+    if t in ("sunday", "dyk", "week_ahead", "agree"): return []
     if t == "table_talk":
         return [f"select question_text, category from table_talk_questions where goes_live_date = '{ds}'"]
     if t in ("devotion", "hymn"): return [cq % "devotional"]
@@ -143,6 +153,16 @@ def build(slot, date, rows):
         credit = next((l.strip().lstrip("— ").strip() for l in note.split("\n") if l.strip().startswith("—")), "")
         img = R.hymn(need(r["devotional_hymn_title"], "hymn title"), lines[:2], credit)
         opener = f"This week's hymn: {r['devotional_hymn_title']}. Families sing it together in Hewn every night this week."
+    elif t == "agree":
+        it = next_agree(date)
+        if not it: raise LookupError("no approved Agree or disagree statement waiting; Ryan approves each one")
+        img, d = R.base("AGREE OR DISAGREE?", right="Tell us in the comments", foot="Faith for real family life · hewn.family")
+        f, l, h = R.fit(d, it["statement"], 620, [100, 96, 92, 86, 80])
+        R.draw_lines(d, R.X, (R.H - len(l) * h) // 2 - 20, l, f, h, R.INK)
+        caption = (f"Agree or disagree? {it['statement']}\n\nTell us in the comments.\n\n"
+                   "Hewn helps Christian families keep first things first, with family devotions every night "
+                   "and one calendar for everything else. Free for 14 days: hewn.family/get\n\n" + it.get("hashtags", TAGS["family"]))
+        return t, img, caption
     elif t == "dyk":
         h, s, ph = DYK[dyk_index(date)]
         img = R.feature("DID YOU KNOW?", h, s, os.path.join(PHONE_LOCAL, ph) if ph else None)
